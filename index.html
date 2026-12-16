@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick Your Golden Age!</title>
+<meta name="description" content="You pick the era. The lottery picks your life. Every number sourced.">
+<style>
+  :root {
+    --paper: #f4ecd8;
+    --ink: #1f1a17;
+    --ink-soft: #5a4f47;
+    --red: #c8372d;
+    --teal: #1f6f6b;
+    --mustard: #d9a441;
+    --grey: #b9ad97;
+    --card: #fffaf0;
+    --display: Rockwell, "Roboto Slab", "Rockwell Nova", Georgia, serif;
+    --body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: "Courier New", Courier, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--body); font-size: 17px; line-height: 1.5;
+    background-image: radial-gradient(rgba(31,26,23,0.045) 1px, transparent 1px);
+    background-size: 5px 5px;
+  }
+  a { color: var(--teal); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+
+  header.masthead { padding: 56px 0 28px; text-align: center; }
+  .kicker { font-family: var(--mono); font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--red); margin: 0 0 14px; }
+  h1 { font-family: var(--display); font-weight: 900; font-size: clamp(42px, 9vw, 84px); line-height: 0.95; margin: 0; letter-spacing: -0.02em; }
+  h1 span { color: var(--red); display: inline-block; transform: rotate(-3deg); }
+  .strap { font-size: clamp(18px, 2.6vw, 22px); max-width: 600px; margin: 22px auto 0; color: var(--ink-soft); }
+  .strap strong { color: var(--ink); }
+  .rule { border: 0; border-top: 3px double var(--ink); margin: 34px 0; }
+  h2 { font-family: var(--display); font-size: 26px; margin: 0 0 16px; }
+
+  .eras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 720px) { .eras { grid-template-columns: 1fr; } }
+  .era {
+    font: inherit; text-align: left; cursor: pointer; color: var(--ink);
+    background: var(--card); border: 2px solid var(--ink); border-radius: 4px;
+    padding: 18px 18px 16px; box-shadow: 5px 5px 0 var(--ink);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .era:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--red); }
+  .era[aria-pressed="true"] { background: var(--ink); color: var(--paper); box-shadow: 5px 5px 0 var(--red); }
+  .era[aria-pressed="true"] .era-dates { color: var(--mustard); }
+  .era-dates { font-family: var(--mono); font-size: 13px; letter-spacing: 0.12em; color: var(--red); text-transform: uppercase; }
+  .era-name { font-family: var(--display); font-size: 23px; line-height: 1.1; margin: 6px 0 8px; display: block; }
+  .era-pitch { font-size: 15px; display: block; }
+
+  #game { margin-top: 36px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 4px 0 22px; }
+  .btn {
+    font-family: var(--display); font-size: 19px; cursor: pointer;
+    background: var(--red); color: #fff; border: 2px solid var(--ink);
+    padding: 12px 22px; border-radius: 4px; box-shadow: 4px 4px 0 var(--ink);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 var(--ink); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: none; font-size: 16px; padding: 10px 16px; }
+  .btn.bonus { background: var(--teal); }
+  .btn[hidden] { display: none; }
+  .progress { font-family: var(--mono); font-size: 13px; color: var(--ink-soft); }
+
+  .order-note { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); margin: -8px 0 12px; }
+  .order-note[hidden] { display: none; }
+  .ticket { display: grid; gap: 14px; }
+  .draw { background: var(--card); border: 2px solid var(--ink); border-radius: 4px; padding: 18px 20px 16px; position: relative; animation: drop 0.35s ease both; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-10px) rotate(-0.6deg); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .draw { animation: none; } html { scroll-behavior: auto; } }
+  .draw.latest { box-shadow: 6px 6px 0 var(--ink); }
+  .draw:not(.latest) { background: #faf3e3; }
+  .draw.fatal:not(.latest) { background: var(--ink); }
+  .draw::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--teal); }
+  .draw.bad::before { background: var(--red); }
+  .draw.good::before { background: var(--mustard); }
+  .draw.fatal { background: var(--ink); color: var(--paper); }
+  .draw.fatal a { color: var(--mustard); }
+  .draw.fatal .draw-label, .draw.fatal .draw-odds { color: var(--mustard); }
+  .draw.fatal .draw-meta { color: #d8cdb8; border-top-color: #5a4f47; }
+  .draw-label { font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 4px 6px; }
+  .draw-result { font-family: var(--display); font-size: clamp(24px, 4.4vw, 32px); line-height: 1.12; margin: 0 0 6px 6px; }
+  .draw-odds { font-family: var(--mono); font-size: 14px; color: var(--red); margin: 0 0 10px 6px; }
+  .draw-body { margin: 0 0 10px 6px; }
+  .draw-meta { font-size: 13px; color: var(--ink-soft); border-top: 1px dashed var(--grey); padding-top: 8px; margin: 0 0 0 6px; }
+  .tag { display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid currentColor; padding: 1px 6px; border-radius: 3px; margin-right: 6px; }
+
+  .dots { display: grid; grid-template-columns: repeat(50, 1fr); gap: 2px; margin: 14px 0 12px; }
+  .dot { aspect-ratio: 1; border-radius: 1px; background: var(--grey); }
+  .dot.dead { background: var(--red); }
+  .dot.alt { background: var(--mustard); }
+  .dot.postcard { background: var(--teal); }
+  .legend { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 15px; }
+  .legend li { display: flex; gap: 10px; align-items: baseline; }
+  .swatch { width: 12px; height: 12px; flex: 0 0 12px; display: inline-block; border-radius: 1px; transform: translateY(1px); }
+
+  section.notes { margin: 48px 0 0; }
+  section.notes h2 { font-size: 22px; }
+  section.notes ul, section.notes ol { padding-left: 20px; }
+  section.notes li { margin-bottom: 8px; }
+  .sources { font-size: 14px; }
+  .sources li { margin-bottom: 6px; word-break: break-word; }
+  footer { margin: 44px 0 60px; font-size: 13px; color: var(--ink-soft); text-align: center; font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="kicker">A birth lottery with footnotes</p>
+    <h1>Pick Your <span>Golden</span> Age!</h1>
+    <p class="strap"><strong>You pick the era. The lottery picks your life.</strong> Nobody gets to choose to be the knight, the homesteader who made it, or the dad in the advert. Every number here has a source.</p>
+  </header>
+
+  <hr class="rule">
+
+  <main>
+    <section aria-labelledby="pick">
+      <h2 id="pick">1. Pick an era</h2>
+      <div class="eras">
+        <button class="era" data-era="crusades" aria-pressed="false" type="button">
+          <span class="era-dates">England, c.1100 to 1300</span>
+          <span class="era-name">The Age of Crusade</span>
+          <span class="era-pitch">Faith, honour, and a sword at your side.</span>
+        </button>
+        <button class="era" data-era="homestead" aria-pressed="false" type="button">
+          <span class="era-dates">United States, 1860s</span>
+          <span class="era-name">Free Land Out West</span>
+          <span class="era-pitch">160 acres and nobody telling you what to do.</span>
+        </button>
+        <button class="era" data-era="fifties" aria-pressed="false" type="button">
+          <span class="era-dates">United States, 1950s</span>
+          <span class="era-name">The Postwar Dream</span>
+          <span class="era-pitch">A house, a job for life, dinner on the table at six.</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="game" hidden aria-labelledby="roll">
+      <h2 id="roll">2. Roll your birth</h2>
+      <div class="controls">
+        <button class="btn" id="next" type="button">Draw my first card</button>
+        <button class="btn ghost" id="all" type="button">Reveal the rest</button>
+        <button class="btn bonus" id="bonus" type="button" hidden></button>
+        <button class="btn ghost" id="again" type="button" hidden>Roll a new life</button>
+        <span class="progress" id="progress" aria-live="polite"></span>
+      </div>
+      <p class="order-note" id="order-note" hidden>Newest card on top. Earlier cards run down the page.</p>
+      <div class="ticket" id="ticket" aria-live="polite"></div>
+    </section>
+
+    <section class="notes" aria-labelledby="how">
+      <hr class="rule">
+      <h2 id="how">How this works, and where it is weak</h2>
+      <ul>
+        <li><strong>Each draw uses a published rate as its odds.</strong> Later draws depend on earlier ones where the sources split the figures that way. Where they do not, the card says so.</li>
+        <li><strong>"Our arithmetic"</strong> marks a calculation from sourced figures. <strong>"Our choice"</strong> marks a place where the sources give a range and the lottery needed one number.</li>
+        <li><strong>The older the era, the softer the numbers.</strong> The 1950s figures are government counts. The 1860s figures are part census, part reconstruction. The medieval figures are historians' estimates, mostly for England around 1300, and several are disputed.</li>
+        <li><strong>Medieval child deaths are an average across many historical societies,</strong> not a count for medieval England, and are not split by rank. Nobles' children probably did better; no figure was found to say by how much.</li>
+        <li><strong>The medieval ranks leave out the clergy,</strong> and the noble share is our choice from a range of just over 1% to under 5%.</li>
+        <li><strong>1860s infant deaths are disputed.</strong> For white babies the newest estimate is well under half the older standard one. For free Black babies and others no estimate was found, so the white figure is used and the card says so.</li>
+        <li><strong>1950s poverty uses 1959 figures,</strong> the first year of the official series.</li>
+        <li><strong>Life expectancy is counted from birth.</strong> It already includes the children who died young, so for a survivor it understates the years ahead.</li>
+        <li><strong>The crusade and the homestead are bonus draws</strong> because most people did neither. They show the odds if you had.</li>
+        <li><strong>The good news card is shown to everyone.</strong> Each era had real advantages. Leaving them out would be its own kind of myth.</li>
+      </ul>
+      <h2>Sources</h2>
+      <ol class="sources" id="sources"></ol>
+    </section>
+  </main>
+
+  <footer>Pick Your Golden Age! &middot; The past was real. So were the odds.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= Sources ================= */
+  var SRC = {
+    sexRatio: { t: "Our World in Data: sex ratio at birth (about 105 boys per 100 girls)", u: "https://ourworldindata.org/grapher/sex-ratio-at-birth" },
+    /* medieval */
+    nobleShare: { t: "Waddy, 'The Middle Ages' (Taylor and Francis): nobility usually under five percent of the population", u: "https://taylorfrancis.com/chapters/mono/10.4324/9781315169668-7/middle-ages-nicholas-waddy" },
+    tuchman: { t: "Tuchman, A Distant Mirror (reader's note): French nobility something over one percent of the population", u: "https://www.goodreads.com/notes/57131890-a-distant-mirror/5685257-rodica/b19d672f-c4a5-45d7-a324-e1ad5a1a3a1c" },
+    allen: { t: "Robert Allen's estimates for England in 1300 (urban 4.4%), as summarised on Medium", u: "https://medium.com/p/9a335bca5f4a" },
+    serfHalf: { t: "Bailey, The Decline of Serfdom in Late Medieval England (Cambridge): about half the rural population servile c.1300", u: "https://cambridge.org/core/product/identifier/CBO9781782042280A014/type/BOOK_PART" },
+    freeSmall: { t: "Review of Hatcher and Campbell on serfdom (Project MUSE): free holdings smaller on average than customary ones", u: "https://muse.jhu.edu/article/231509/summary" },
+    knights: { t: "Campbell 2005, table of English landlord households c.1310, reproduced by Munro (University of Toronto)", u: "https://www.economics.utoronto.ca/munro5/EngLordsPeasants.pdf" },
+    labour: { t: "Durham University: medieval peasants' labour services and leave", u: "https://dur.ac.uk/departments/academic/history/news/medieval-peasants-enjoyed-a-surprising-range-of-sick-annual-and-bereavement-leave-benefits/" },
+    childPast: { t: "Our World in Data: mortality in the past (a quarter of infants, half of children)", u: "https://ourworldindata.org/child-mortality-in-the-past" },
+    childNow: { t: "Our World in Data: 4.4% of children worldwide die before 15 (2021)", u: "https://ourworldindata.org/much-better-awful-can-be-better" },
+    worms: { t: "University of Cambridge: worm infection in medieval Cambridge friars and townspeople", u: "https://www.cam.ac.uk/research/news/medieval-monks-were-riddled-with-worms-study-finds" },
+    acre: { t: "Medievalists.net on Piers Mitchell's study of the crusader latrines at Acre", u: "https://www.medievalists.net/2013/02/how-parasites-went-on-crusade/" },
+    literacyMed: { t: "History of Information: the growth of literacy from 1100 to 1500", u: "https://historyofinformation.com/detail.php?entryid=3096" },
+    famineA: { t: "Smith College: the Great Famine of 1315 to 1317", u: "https://www.science.smith.edu/climatelit/the-great-famine/" },
+    famineB: { t: "The Collector: how the Great Famine weakened Europe", u: "https://www.thecollector.com/great-famine-1315-weakened-europe-black-death/" },
+    mmrOld: { t: "Our World in Data: maternal mortality in Sweden and Finland, 1750", u: "https://ourworldindata.org/maternal-deaths-save-mothers" },
+    leMed: { t: "Discover: medieval life expectancy and equal lifespans for men and women", u: "https://www.discovermagazine.com/the-sciences/both-men-and-women-had-same-life-expectancy-during-the-medieval-period" },
+    leMed25: { t: "The Conversation (via University of South Carolina): life expectancy at 25 for medieval English landowners", u: "https://www.sc.edu/uofsc/posts/2022/08/conversation-old-age-is-not-a-modern-phenomenon.php" },
+    oldAge: { t: "University of Reading thesis: old age in four medieval English cemeteries", u: "https://doi.org/10.48683/1926.00112294" },
+    holyDays: { t: "Kirkland, 'Coercion on Holy Days in the Middle Ages' (Cambridge)", u: "https://www.cambridge.org/core/product/335FF3C7624C4FF0CBAE6A6AB4616C15/core-reader" },
+    crusadeDeaths: { t: "Andrew Holt: modern scholars on First Crusade casualty rates", u: "https://apholt.com/2019/02/19/modern-scholars-on-the-casualty-rates-for-participants-of-the-first-crusade/" },
+    /* 1860s */
+    census1860: { t: "US Census Bureau: population by race, 1860 and 1870", u: "https://www.census.gov/about/history/stories/monthly/2025/december-2025.html" },
+    enslaved: { t: "1860 census: free and enslaved population (NCpedia)", u: "https://ncpedia.org/node/16317" },
+    urban1860: { t: "US Census Bureau: urban and rural population, 1790 to 1990", u: "https://lsst.villanova.edu/files/us_population_1790_1990.pdf" },
+    imrWhite1860: { t: "McDevitt-Irwin and Irwin, Demographic Research 52: infant mortality among US whites in the 19th century", u: "https://demographic-research.org/articles/volume/52/10" },
+    imrEnslaved: { t: "Social Science History (Cambridge): the excess mortality of American slaves", u: "https://www.cambridge.org/core/journals/social-science-history/article/dreadful-childhood-the-excess-mortality-of-american-slaves/9939921054619619B002248A64D4E3B2" },
+    lit1850: { t: "Oxford University Press: literacy in the 1840 and 1850 censuses", u: "https://blog.oup.com/2011/09/literacy-data/" },
+    litEnslaved: { t: "Encyclopedia Virginia: slave literacy and education", u: "https://encyclopediavirginia.org/entries/slave-literacy-and-education-in-virginia/" },
+    litSouth: { t: "Schweiger, Journal of the Civil War Era (Project MUSE): literacy in the antebellum South", u: "https://muse.jhu.edu/article/515289/summary" },
+    hookworm: { t: "American Journal of Public Health: the Rockefeller Sanitary Commission and hookworm in the American South", u: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3910046" },
+    hookwormEra: { t: "Rockefeller Archive Center: hookworm in the US South, 1865 to 1910", u: "https://resource.rockarch.org/?p=11884" },
+    civilWar: { t: "Binghamton University: J. David Hacker's revised estimate of Civil War dead", u: "https://discovere.binghamton.edu/news/civilwar-3826.html" },
+    mmr1900: { t: "Review of maternal mortality in Sweden and the West (PMC1448444): US rate in 1900", u: "https://pmc.ncbi.nlm.nih.gov/articles/PMC1448444" },
+    le1860: { t: "Steckel, EH.net Encyclopedia: life expectancy at birth in the United States", u: "https://eh.net/encyclopedia/a-history-of-the-standard-of-living-in-the-united-states/" },
+    proveUp: { t: "National Park Service: homestead land entry case files (about half of claims proved up)", u: "https://www.nps.gov/articles/homesteading-land-entry-case-files-online-activity.htm" },
+    homesteadTerms: { t: "National Park Service: Populating the Prairie (160 acres, $18 in fees)", u: "https://www.nps.gov/mnrr/learn/historyculture/populating-the-prairie.htm" },
+    hud: { t: "HUD User: the Homestead Act (over 1 million 19th century claims abandoned)", u: "https://www.huduser.gov/PORTAL/node/11483" },
+    native: { t: "National Park Service: Native Americans and the Homestead Act", u: "https://www.nps.gov/home/learn/historyculture/native-americans-and-the-homestead-act.htm" },
+    titles: { t: "National Parks Traveler: 1.6 million people received title under the Homestead Act", u: "https://www.nationalparkstraveler.org/comment/26173" },
+    /* 1950s */
+    census: { t: "1950 census: population by sex, race, urban and rural (Statistical Abstract table 1412)", u: "https://census.gov/history/pdf/1910womenpop-32018.pdf" },
+    censusRace: { t: "US Census Bureau: 1950 Census Records Release, race figures", u: "https://www.census.gov/newsroom/facts-for-features/2022/1950-census-records.html" },
+    imr: { t: "CDC, National Vital Statistics Reports 50-15, Table 34: infant mortality by race and sex, 1950", u: "https://webarchive.library.unt.edu/web/20081008051838/http://www.cdc.gov/nchs/fastats/pdf/nvsr50_15tb34.pdf" },
+    imrNow: { t: "CDC, Infant Mortality in the United States, 2024", u: "https://www.cdc.gov/nchs/data/nvsr/nvsr75/nvsr75-03.pdf" },
+    pov: { t: "Census Bureau historical poverty tables, 1959, as tabulated by CBPP", u: "https://www.cbpp.org/sites/default/files/archive/povertytables.pdf" },
+    povBlack: { t: "Census Bureau: poverty rate for the Black population, 1959 and 2022", u: "https://census.gov/library/stories/2023/09/black-poverty-rate.html" },
+    polio: { t: "US Embassy feature, How America Beat Polio: 1952 epidemic figures", u: "https://amview.japan.usembassy.gov/en/how-america-beat-polio/" },
+    lfpW: { t: "Bureau of Labor Statistics: women's labor force participation, 1950 and 1998", u: "https://www.bls.gov/opub/ted/2000/feb/wk3/art03.htm" },
+    lfpM: { t: "Bureau of Labor Statistics: labor force participation by sex, 1950 to 2005", u: "https://www.bls.gov/opub/ted/2007/jan/wk2/art03.htm" },
+    union: { t: "Congressional Research Service figure, reported by Pew Research Center: union membership peak, 1954", u: "https://www.pewresearch.org/short-reads/2015/04/27/union-membership" },
+    credit: { t: "American Heritage: the Equal Credit Opportunity Act of 1974", u: "https://www.americanheritage.com/women-finally-get-full-credit" },
+    mmr: { t: "Vital Statistics of the United States: maternal mortality, 1950 (table reproduced by Oregon Health Authority)", u: "https://www.oregon.gov/oha/PH/BIRTHDEATHCERTIFICATES/VITALSTATISTICS/ANNUALREPORTS/VOLUME2/Documents/2010/Table501.pdf" },
+    mmrNow: { t: "CDC Health E-Stat 113: maternal mortality rates, 2024", u: "https://www.cdc.gov/nchs/data/hestat/hestat113.htm" },
+    le: { t: "CDC, Health, United States 2016, Table 15: life expectancy by race and sex, 1950", u: "https://www.cdc.gov/nchs/data/hus/2016/015.pdf" },
+    leNow: { t: "CDC NCHS Data Brief 548: Mortality in the United States, 2024", u: "https://www.cdc.gov/nchs/products/databriefs/db548.htm" },
+    home: { t: "Census homeownership rates 1940, 1950, 1960, as reported by Pew Research Center", u: "https://www.pewresearch.org/hispanic/2009/05/12/ii-introduction/" }
+  };
+
+  /* ================= Shared figures ================= */
+  var NOW = {
+    infant: 5.52 / 1000,            // US, 2024
+    child15World: 0.044,            // world, 2021
+    maternal: 17.9,                 // per 100,000 live births, US 2024
+    life: { M: 76.5, F: 81.4, all: 79.0 }
+  };
+  var P_BOY = 105 / 205;            // our arithmetic from 105 boys per 100 girls
+
+  /* ================= Helpers ================= */
+  function pct(p, dp) { return (p * 100).toFixed(dp === undefined ? 1 : dp) + "%"; }
+  function oneIn(p) { return "1 in " + Math.round(1 / p).toLocaleString("en-US"); }
+  function num(n) { return n.toLocaleString("en-US"); }
+  function pick(list, r) {
+    var acc = 0;
+    for (var i = 0; i < list.length; i++) { acc += list[i][1]; if (r < acc) return list[i]; }
+    return list[list.length - 1];
+  }
+  function src(keys) {
+    return keys.map(function (k) { return '<a href="' + SRC[k].u + '" target="_blank" rel="noopener">' + SRC[k].t + "</a>"; }).join("; ");
+  }
+  function card(o) {
+    return '<article class="draw ' + (o.cls || "") + '">' +
+      '<p class="draw-label">' + o.label + "</p>" +
+      '<p class="draw-result">' + o.result + "</p>" +
+      (o.odds ? '<p class="draw-odds">' + o.odds + "</p>" : "") +
+      '<p class="draw-body">' + o.body + "</p>" +
+      '<p class="draw-meta">' + (o.tag ? '<span class="tag">' + o.tag + "</span>" : "") + "Source: " + src(o.src) + "</p>" +
+      "</article>";
+  }
+
+  /* =====================================================
+     ERA 1: England, c.1100 to 1300
+     ===================================================== */
+  var M = {
+    ranks: [["noble", 0.015], ["town", 0.044], ["serf", 0.4705], ["free", 0.4705]],  // noble: our choice; town: Allen; rest split in half (Bailey)
+    pInfant: 0.25,
+    pChild: (0.50 - 0.25) / 0.75,   // our arithmetic: half dead by 15, a quarter in year one
+    pWorms: 0.32,                   // 8 of 25 Cambridge townspeople
+    maternal: 900,                  // per 100,000, Sweden and Finland 1750 (proxy)
+    crusade: { noble: 0.373, other: 0.75 }
+  };
+  var crusades = {
+    title: "England, around 1250",
+    endLine: "That was one life out of a few million.",
+    roll: function (rand) {
+      var L = {};
+      L.sex = rand() < P_BOY ? "M" : "F";
+      var r = pick(M.ranks, rand()); L.rank = r[0]; L.rankP = r[1];
+      L.diedInfant = rand() < M.pInfant;
+      L.diedChild = !L.diedInfant && rand() < M.pChild;
+      L.ended = L.diedInfant || L.diedChild;
+      L.worms = rand() < M.pWorms;
+      return L;
+    },
+    classify: function (L) {
+      if (L.ended) return "dead";
+      if (L.rank === "serf") return "alt";
+      if (L.rank === "noble") return "postcard";
+      return "";
+    },
+    legend: function (n) {
+      return [
+        ["var(--red)", "<strong>" + n.dead + "</strong> died before they turned 15."],
+        ["var(--mustard)", "<strong>" + n.alt + "</strong> grew up as unfree peasants, bound to a lord."],
+        ["var(--grey)", "<strong>" + n.rest + "</strong> grew up as free peasants or townspeople."],
+        ["var(--teal)", "<strong>" + n.postcard + "</strong> grew up in a noble or knightly household: the life on the poster. About half of those were girls, who did not get the sword."]
+      ];
+    },
+    expect: "Expect the poster life in fewer than 1 of every 100 births (our arithmetic).",
+    cards: function (L) {
+      var c = [], boy = L.sex === "M", child = boy ? "boy" : "girl";
+      c.push(card({
+        label: "Draw 1: sex",
+        result: "You are born a " + child + ".",
+        odds: "Odds of this draw: " + pct(boy ? P_BOY : 1 - P_BOY) + " (our arithmetic)",
+        body: boy ? "If you were hoping for a sword, this was the first of several draws you needed." :
+                    "Whatever rank you draw next, the sword and the crusade are not meant for you.",
+        src: ["sexRatio"]
+      }));
+
+      var rankText = {
+        noble: ["You are born into a noble or knightly household.",
+                "You drew the life on the poster. Around 1310 England had 925 knightly households and 149 noble ones, in a country of several million people.", ["nobleShare", "tuchman", "knights"]],
+        town: ["You are born in a town.",
+               "About one person in 23 is (our arithmetic). Everyone else works the land.", ["allen"]],
+        serf: ["You are born an unfree peasant: a villein.",
+               "About half of rural England is. You are bound to a lord, who can restrict where you go, and you will owe him unpaid work on his land: one to three days a week, depending on the size of your holding.", ["serfHalf", "labour"]],
+        free: ["You are born a free peasant.",
+               "You owe rent, not labour. Do not celebrate too hard: free holdings were on average smaller than unfree ones.", ["serfHalf", "freeSmall"]]
+      }[L.rank];
+      c.push(card({
+        cls: L.rank === "noble" ? "good" : (L.rank === "serf" ? "bad" : ""),
+        label: "Draw 2: rank",
+        result: rankText[0],
+        odds: "Odds of this draw: " + pct(L.rankP) + (L.rank === "noble" ? " (our choice, from estimates of just over 1% to under 5%)" : L.rank === "town" ? "" : " (our arithmetic)"),
+        body: rankText[1],
+        src: rankText[2]
+      }));
+
+      if (L.diedInfant) {
+        c.push(card({
+          cls: "fatal", label: "Draw 3: your first year",
+          result: "You die before your first birthday.",
+          odds: "Odds of this draw: about " + pct(M.pInfant, 0) + " (1 in 4)",
+          body: "There are no more cards. Across the historical societies that have been studied, about a quarter of babies died in their first year. In the United States in 2024 it was " + pct(NOW.infant, 2) + ".",
+          tag: "End of this life", src: ["childPast", "imrNow"]
+        }));
+        return c;
+      }
+      c.push(card({
+        label: "Draw 3: your first year",
+        result: "You survive your first year.",
+        odds: "Odds of dying instead: about " + pct(M.pInfant, 0) + " (1 in 4)",
+        body: "This is an average across many historical societies, not a count for England, and it is not split by rank. In the United States in 2024 the figure was " + pct(NOW.infant, 2) + ".",
+        src: ["childPast", "imrNow"]
+      }));
+
+      if (L.diedChild) {
+        c.push(card({
+          cls: "fatal", label: "Draw 4: the rest of childhood",
+          result: "You die before you turn 15.",
+          odds: "Odds of this draw, having survived infancy: about " + pct(M.pChild, 0) + " (our arithmetic)",
+          body: "There are no more cards. About half of all children born never reached the end of puberty. Worldwide today, " + pct(NOW.child15World) + " of children die before 15.",
+          tag: "End of this life", src: ["childPast", "childNow"]
+        }));
+        return c;
+      }
+      c.push(card({
+        label: "Draw 4: the rest of childhood",
+        result: "You live to grow up.",
+        odds: "Odds of dying before 15 instead, having survived infancy: about " + pct(M.pChild, 0) + " (our arithmetic)",
+        body: "You have now beaten a coin toss: about half of all children born did not get this far. Worldwide today, " + pct(NOW.child15World) + " of children die before 15.",
+        src: ["childPast", "childNow"]
+      }));
+
+      c.push(card({
+        cls: L.worms ? "bad" : "",
+        label: "Draw 5: what lives in your gut",
+        result: L.worms ? "You have intestinal worms." : "You are, as far as anyone can tell, worm-free.",
+        odds: "Odds of worms: at least " + pct(M.pWorms, 0),
+        body: "In a cemetery of ordinary townspeople in medieval Cambridge, 8 of 25 skeletons still had worm eggs around the pelvis, mostly roundworm, with some whipworm. The researchers call that a minimum, because eggs decay. Taking holy orders would not have helped: among the friars up the road it was 11 of 19.",
+        src: ["worms"]
+      }));
+
+      c.push(card({
+        label: "Card: can you read?",
+        result: "Nobody counted.",
+        body: "There is no reliable literacy figure for this period. Historians say that by about 1200 \"everyone knew someone who could read\", which is not the same as being that someone. Writing was rarer still: even in 1500, the share of women who could write may have been as low as 1%.",
+        tag: "No figure exists", src: ["literacyMed"]
+      }));
+
+      c.push(card({
+        cls: "bad",
+        label: "Event card: the rain does not stop",
+        result: "The harvest fails, and fails again.",
+        body: "Famine was a regular visitor. The worst, the Great Famine of 1315 to 1317, killed somewhere between 5% and 25% of northern Europe, depending on which estimate you believe. Nobody in your village will be surprised by hunger.",
+        tag: "Everyone gets this card", src: ["famineA", "famineB"]
+      }));
+
+      if (!boy) {
+        var pm = M.maternal / 100000;
+        c.push(card({
+          cls: "bad",
+          label: "Risk card: each time you give birth",
+          result: "Roughly " + oneIn(pm) + " mothers do not survive it.",
+          body: "Nobody recorded this in your century. The earliest good figures, from Sweden and Finland in 1750, are about " + M.maternal + " deaths per 100,000 births, and we have borrowed them. In the United States in 2024 it was " + NOW.maternal + ".",
+          tag: "Borrowed from 1750", src: ["mmrOld", "mmrNow"]
+        }));
+      }
+
+      c.push(card({
+        label: "Final card: your years",
+        result: "You were never going to die at 30.",
+        odds: "Life expectancy at birth: around 32. For a survivor like you: much more.",
+        body: "The low average is the dead children. English landowners who reached 25 could expect about 25.7 more years. In four cemeteries of ordinary people in northern England, 15.4% of adults who lived past 35 died in their sixties and 5.7% at 70 or older. One difference from today: men and women lived to about the same ages. A baby born in the United States in 2024 can expect " + NOW.life.all.toFixed(1) + " years.",
+        src: ["leMed", "leMed25", "oldAge", "leNow"]
+      }));
+
+      c.push(card({
+        cls: "good",
+        label: "The good news card",
+        result: "The Church is on your side about days off.",
+        body: "Church courts prosecuted masters who forced servants to work on holy days, a protection secular law did not give you. Tenants were excused their labour services when sick, and widows were given leave on a husband's death. It was not always honoured: the abbots of Westminster refused their villeins at Todenham any holy day relief until 1321.",
+        tag: "Everyone gets this card", src: ["holyDays", "labour"]
+      }));
+      return c;
+    },
+    bonus: {
+      label: "Take the cross",
+      run: function (L, rand) {
+        var noble = L.rank === "noble";
+        var p = noble ? M.crusade.noble : M.crusade.other;
+        var died = rand() < p;
+        var odds = "Odds of dying on the First Crusade, for " + (noble ? "a noble or knight" : "everyone else") + ": " + pct(p) + " (our choice)";
+        var dispute = "Historians disagree: estimates run from 37.3% for named knights and nobles to 75% for the army as a whole, with the losses falling harder on followers than on lords. We used the first figure for nobles and the second for everyone else.";
+        if (died) {
+          return card({
+            cls: "fatal", label: "Bonus draw: the road to Jerusalem",
+            result: "You do not come home.",
+            odds: odds,
+            body: dispute + " Battle was only a fraction of the losses. Hunger did much of the rest.",
+            tag: "End of this life", src: ["crusadeDeaths"]
+          });
+        }
+        return card({
+          cls: "good", label: "Bonus draw: the road to Jerusalem",
+          result: "You survive the crusade.",
+          odds: odds,
+          body: dispute + " As a souvenir: when later crusaders' latrines at Acre were dug up, the 35-seat block of the Knights of St John held roundworm, whipworm, beef or pork tapeworm, fish tapeworm and dysentery. The fish tapeworm is thought to have travelled from Europe inside the crusaders.",
+          src: ["crusadeDeaths", "acre"]
+        });
+      }
+    }
+  };
+
+  /* =====================================================
+     ERA 2: United States, 1860s
+     ===================================================== */
+  var H = (function () {
+    var total = 31443321, white = 26922537, black = 4441830, enslaved = 3953760;
+    var freeBlack = black - enslaved, other = total - white - black;     // our arithmetic
+    return {
+      total: total,
+      status: [["white", white / total], ["enslaved", enslaved / total], ["freeBlack", freeBlack / total], ["other", other / total]],
+      pUrban: 0.198,
+      infantWhite: [60, 110], infantEnslaved: [246, 302],
+      literate: { white: 0.898, freeBlack: 1 - 0.413, enslaved: 0.10 },
+      pHookworm: 0.40,
+      war: { dead: 750000, low: 650000, high: 850000 },
+      maternal: [520, 850],
+      life: 41.8,
+      pProveUp: 0.5
+    };
+  })();
+  function mid(r) { return (r[0] + r[1]) / 2 / 1000; }
+  var homestead = {
+    title: "America, 1860",
+    endLine: "That was one life out of about 31 million.",
+    roll: function (rand) {
+      var L = {};
+      L.sex = rand() < P_BOY ? "M" : "F";
+      var s = pick(H.status, rand()); L.status = s[0]; L.statusP = s[1];
+      L.urban = rand() < H.pUrban;
+      L.pDie = L.status === "enslaved" ? mid(H.infantEnslaved) : mid(H.infantWhite);
+      L.ended = rand() < L.pDie;
+      L.pRead = H.literate[L.status];
+      L.reads = L.pRead === undefined ? null : rand() < L.pRead;
+      L.hookworm = L.status === "enslaved" ? rand() < H.pHookworm : null;
+      return L;
+    },
+    classify: function (L) {
+      if (L.ended) return "dead";
+      if (L.status === "enslaved") return "alt";
+      if (L.status === "white" && L.sex === "M") return "postcard";
+      return "";
+    },
+    legend: function (n) {
+      return [
+        ["var(--red)", "<strong>" + n.dead + "</strong> died before their first birthday."],
+        ["var(--mustard)", "<strong>" + n.alt + "</strong> survived infancy and were born enslaved."],
+        ["var(--grey)", "<strong>" + n.rest + "</strong> were everybody else who survived, mostly white girls and women."],
+        ["var(--teal)", "<strong>" + n.postcard + "</strong> were free white boys who survived infancy: the ones the homesteading story is about. Of those who stake a claim, about half will lose it."]
+      ];
+    },
+    expect: "Expect the homesteader-to-be in roughly 40 of every 100 births (our arithmetic).",
+    cards: function (L) {
+      var c = [], boy = L.sex === "M", child = boy ? "boy" : "girl";
+      var who = { white: "white", enslaved: "enslaved", freeBlack: "free Black", other: "neither white nor Black in the census" }[L.status];
+      c.push(card({
+        label: "Draw 1: sex",
+        result: "You are born a " + child + ".",
+        odds: "Odds of this draw: " + pct(boy ? P_BOY : 1 - P_BOY) + " (our arithmetic)",
+        body: boy ? "The frontier story was written with you in mind. Hold that thought." :
+                    "The Homestead Act will let you file a claim yourself, as long as you are single and head of your own household.",
+        src: boy ? ["sexRatio"] : ["sexRatio", "homesteadTerms"]
+      }));
+
+      var st = {
+        white: ["You are white and free.", "So are about six in seven Americans. The promise of free land is addressed to you."],
+        enslaved: ["You are born enslaved.", "So is one American in eight: " + num(3953760) + " people in a country of " + num(H.total) + ". You are legally property. Freedom arrives in 1865, when you are five."],
+        freeBlack: ["You are Black and free.", "You are one of fewer than half a million. Nearly nine in ten Black Americans are enslaved (both our arithmetic from the census)."],
+        other: ["The census lists you as neither white nor Black.", "You are one of about 79,000 people the census counted that way (our arithmetic). For most of what follows, nobody kept figures on you."]
+      }[L.status];
+      c.push(card({
+        cls: L.status === "enslaved" ? "bad" : "",
+        label: "Draw 2: who the census says you are",
+        result: st[0],
+        odds: "Odds of this draw: " + pct(L.statusP, L.statusP < 0.01 ? 2 : 1),
+        body: st[1],
+        src: ["census1860", "enslaved"]
+      }));
+
+      c.push(card({
+        label: "Draw 3: place",
+        result: L.urban ? "You are born in a town or city." : "You are born in the countryside.",
+        odds: "Odds of this draw: " + pct(L.urban ? H.pUrban : 1 - H.pUrban),
+        body: "Four in five Americans are rural. The whole country has only 392 places of 2,500 people or more.",
+        src: ["urban1860"]
+      }));
+
+      var range = L.status === "enslaved" ? H.infantEnslaved : H.infantWhite;
+      var rangeTxt = (range[0] / 10) + "% to " + (range[1] / 10) + "%";
+      var caveat = L.status === "enslaved" ? "Estimates for babies born into slavery run from 246 to 302 deaths per 1,000 births. We drew at the middle (our choice)." :
+        L.status === "white" ? "Nobody registered births or deaths. The newest estimate for white babies is 60 to 110 deaths per 1,000, well under half the older standard figure. We drew at the middle of the new range (our choice)." :
+        "No estimate was found for you. We used the range for white babies, 60 to 110 per 1,000, which may understate your risk.";
+      if (L.ended) {
+        c.push(card({
+          cls: "fatal", label: "Draw 4: your first year",
+          result: "You die before your first birthday.",
+          odds: "Odds of this draw: " + rangeTxt + ", drawn at " + pct(L.pDie),
+          body: "There are no more cards. " + caveat + " In 2024 the figure for all American babies was " + pct(NOW.infant, 2) + ".",
+          tag: "End of this life", src: [L.status === "enslaved" ? "imrEnslaved" : "imrWhite1860", "imrNow"]
+        }));
+        return c;
+      }
+      c.push(card({
+        label: "Draw 4: your first year",
+        result: "You survive your first year.",
+        odds: "Odds of dying instead: " + rangeTxt + ", drawn at " + pct(L.pDie),
+        body: caveat + " In 2024 the figure for all American babies was " + pct(NOW.infant, 2) + ".",
+        src: [L.status === "enslaved" ? "imrEnslaved" : "imrWhite1860", "imrNow"]
+      }));
+
+      if (L.reads === null) {
+        c.push(card({
+          label: "Draw 5: can you read?", result: "No card can be drawn.",
+          body: "The census published literacy for white and free Black adults only. There is no figure for you.",
+          tag: "No figure", src: ["lit1850"]
+        }));
+      } else {
+        var litBody = L.status === "white" ? "Surprised? Among white adults the 1850 census found 89.8% could read and write. The free states and the South alike were among the most literate places on earth." :
+          L.status === "freeBlack" ? "The 1850 census recorded 41.3% of free Black adults as unable to read and write, four times the white rate, in a country where barely one in six free Black children was in school." :
+          "An estimated 10% of enslaved people could read. Teaching you was against the law in about half the slave states.";
+        c.push(card({
+          cls: L.reads ? "good" : "bad",
+          label: "Draw 5: can you read?",
+          result: L.reads ? "You grow up able to read." : "You grow up unable to read.",
+          odds: "Odds of reading for someone " + who + ": " + pct(L.pRead, L.status === "enslaved" ? 0 : 1) + (L.status === "freeBlack" ? " (our arithmetic)" : ""),
+          body: litBody,
+          src: L.status === "enslaved" ? ["litEnslaved", "litSouth"] : L.status === "white" ? ["lit1850", "litSouth"] : ["lit1850"]
+        }));
+      }
+
+      var share = H.war.dead / H.total;
+      c.push(card({
+        cls: "bad",
+        label: "Event card: 1861",
+        result: "The war comes before you can walk.",
+        body: "About " + num(H.war.dead) + " people die in it (the estimate runs from " + num(H.war.low) + " to " + num(H.war.high) + "), roughly " + oneIn(share) + " of everyone alive at your birth (our arithmetic). Two in three of the soldiers die of disease, not wounds. Count the men in your family.",
+        tag: "Everyone gets this card", src: ["civilWar", "enslaved"]
+      }));
+
+      if (L.hookworm !== null) {
+        c.push(card({
+          cls: L.hookworm ? "bad" : "",
+          label: "Draw 6: what lives in your gut",
+          result: L.hookworm ? "You carry hookworm." : "You escape the hookworm.",
+          odds: "Odds for a Southerner: about " + pct(H.pHookworm, 0),
+          body: "An estimated 40% of the Southern population carried hookworm between 1865 and 1910, and when Rockefeller's teams finally tested people across 11 Southern states they found about that share infected. It spreads through contaminated soil, and its nickname was the germ of laziness. We are assuming you stay in the South after freedom (our choice).",
+          src: ["hookwormEra", "hookworm"]
+        }));
+      } else {
+        c.push(card({
+          label: "Card: what lives in your gut",
+          result: "That depends where you settle.",
+          body: "No draw, because we have no figure for where you end up. But if it is the South: an estimated 40% of Southerners carried hookworm between 1865 and 1910. It spreads through contaminated soil, and its nickname was the germ of laziness.",
+          tag: "If you go South", src: ["hookwormEra", "hookworm"]
+        }));
+      }
+
+      if (!boy) {
+        c.push(card({
+          cls: "bad",
+          label: "Risk card: each time you give birth",
+          result: "Between " + oneIn(H.maternal[1] / 100000) + " and " + oneIn(H.maternal[0] / 100000) + " mothers do not survive it.",
+          body: "Nobody counted in the 1860s. The earliest US figure, for 1900, is " + H.maternal[0] + " to " + H.maternal[1] + " deaths per 100,000 births, and we have borrowed it (odds are our arithmetic). In 2024 it was " + NOW.maternal + ".",
+          tag: "Borrowed from 1900", src: ["mmr1900", "mmrNow"]
+        }));
+      }
+
+      c.push(card({
+        label: "Final card: your years",
+        result: L.status === "white" ? "Life expectancy at your birth: " + H.life + " years." : "Life expectancy at your birth: not recorded.",
+        odds: "For a baby born in the United States in 2024: " + NOW.life.all.toFixed(1) + " years.",
+        body: (L.status === "white" ? "" : "The standard reconstructions for this period cover the white population only, where the figure is " + H.life + ". ") +
+              "The series is a reconstruction, not a register, and it is bumpy: 38.3 in 1850, 44.0 in 1870, 39.4 in 1880. As ever, the average is dragged down by children.",
+        src: ["le1860", "leNow"]
+      }));
+
+      c.push(card({
+        cls: "good",
+        label: "The good news card",
+        result: "The land was real, and so were the schools.",
+        body: "About 1.6 million people did receive title to a homestead, 160 acres for $18 in fees. And more than 80% of free adults could read, even in the slave states, and only the free states, Scotland and Prussia did better. Who those two facts applied to was decided by your second card.",
+        tag: "Everyone gets this card", src: ["titles", "homesteadTerms", "litSouth"]
+      }));
+      return c;
+    },
+    bonus: {
+      label: "Stake a claim out West",
+      run: function (L, rand) {
+        var ok = rand() < H.pProveUp;
+        var pre = L.status === "enslaved" ? "After 1865 you are free to file. " : "";
+        var land = " The land on offer had been the traditional or treaty land of Native tribes.";
+        if (ok) {
+          return card({
+            cls: "good", label: "Bonus draw: the homestead",
+            result: "You prove up. The 160 acres are yours.",
+            odds: "Odds of proving up a claim: about " + pct(H.pProveUp, 0),
+            body: pre + "About half of the 4 million claims filed ended this way. Filing cost $18; the National Park Service notes that the non-monetary cost was usually far higher." + land,
+            src: ["proveUp", "homesteadTerms", "native"]
+          });
+        }
+        return card({
+          cls: "bad", label: "Bonus draw: the homestead",
+          result: "You abandon the claim.",
+          odds: "Odds of this: about " + pct(1 - H.pProveUp, 0),
+          body: pre + "About half of all claims were never proved up, and more than a million were abandoned in the 19th century alone. The land was free. Staying on it was not." + land,
+          src: ["proveUp", "hud", "native"]
+        });
+      }
+    }
+  };
+
+  /* =====================================================
+     ERA 3: United States, 1950s
+     ===================================================== */
+  var D = {
+    pMale: 0.497,
+    race: [["White", 0.895], ["Black", 0.100], ["Other", 0.005]],
+    pUrban: 0.640,
+    infant: { White: { M: 30.2, F: 23.1 }, Black: { M: 48.3, F: 39.4 }, Other: { M: 48.9, F: 39.9 } },
+    poverty: { White: 0.181, Black: 0.551 },
+    povertyBlackNow: 0.171,
+    work: { M: 0.864, F: 0.339 },
+    union: 0.348,
+    maternal: 83.3,
+    life: { White: { M: 66.5, F: 72.2 }, Black: { M: 59.1, F: 62.9 }, All: { M: 65.6, F: 71.1 } },
+    polio: { cases: 57628, paralysed: 21269, deaths: 3175, pop: 150697361 },
+    home: { y1940: 43.6, y1950: 55.0, y1960: 61.9 }
+  };
+  var fifties = {
+    title: "America, 1950",
+    endLine: "That was one life out of about 150 million.",
+    roll: function (rand) {
+      var L = {};
+      L.sex = rand() < D.pMale ? "M" : "F";
+      var r = pick(D.race, rand()); L.race = r[0]; L.raceP = r[1];
+      L.urban = rand() < D.pUrban;
+      L.pDie = D.infant[L.race][L.sex] / 1000;
+      L.ended = rand() < L.pDie;
+      L.pPoor = D.poverty[L.race];
+      L.poor = L.pPoor === undefined ? null : rand() < L.pPoor;
+      L.pWork = D.work[L.sex];
+      L.works = rand() < L.pWork;
+      L.unionJob = L.works && rand() < D.union;
+      return L;
+    },
+    classify: function (L) {
+      if (L.ended) return "dead";
+      if (L.poor) return "alt";
+      if (L.race === "White" && L.sex === "M") return "postcard";
+      return "";
+    },
+    legend: function (n) {
+      return [
+        ["var(--red)", "<strong>" + n.dead + "</strong> died before their first birthday."],
+        ["var(--mustard)", "<strong>" + n.alt + "</strong> survived and grew up below the poverty line."],
+        ["var(--grey)", "<strong>" + n.rest + "</strong> were everybody else above the poverty line, mostly girls and women."],
+        ["var(--teal)", "<strong>" + n.postcard + "</strong> were white boys who survived infancy in a household above the poverty line: the life on the postcard."]
+      ];
+    },
+    expect: "Expect the postcard life in roughly 35 of every 100 births (our arithmetic).",
+    cards: function (L) {
+      var c = [], boy = L.sex === "M", child = boy ? "boy" : "girl";
+      var raceWord = L.race === "Other" ? "neither white nor Black" : L.race;
+      c.push(card({
+        label: "Draw 1: sex",
+        result: "You are born a " + child + ".",
+        odds: "Odds of this draw: " + pct(boy ? D.pMale : 1 - D.pMale),
+        body: boy ? "It will shape your working life more than anything you choose later." : "It will decide which doors are open to you before you can walk.",
+        src: ["census"]
+      }));
+      c.push(card({
+        label: "Draw 2: race",
+        result: L.race === "Other" ? "The census records you as neither white nor Black." : "You are " + L.race + ".",
+        odds: "Odds of this draw: " + pct(L.raceP),
+        body: L.race === "White" ? "Nine in ten Americans of 1950 are. Most of what follows was measured with you as the default." :
+              L.race === "Black" ? "One American in ten is. Almost every figure on the cards below comes out differently for you." :
+              "You are one of roughly 1 in 200. Most national tables of the time fold you into a single \"nonwhite\" total, so some cards below have no figure for you at all.",
+        src: ["censusRace"]
+      }));
+      c.push(card({
+        label: "Draw 3: place",
+        result: L.urban ? "You are born in a town or city." : "You are born in the countryside.",
+        odds: "Odds of this draw: " + pct(L.urban ? D.pUrban : 1 - D.pUrban),
+        body: L.urban ? "Nearly two in three Americans now live in urban places." : "More than a third of the country is still rural.",
+        src: ["census"]
+      }));
+      var extra = L.race === "Other" ? " Your odds here are the 1950 figure for all nonwhite babies; nothing finer was published." : "";
+      if (L.ended) {
+        c.push(card({
+          cls: "fatal", label: "Draw 4: your first year",
+          result: "You die before your first birthday.",
+          odds: "Odds of this draw for a " + raceWord + " " + child + ": " + pct(L.pDie) + " (" + oneIn(L.pDie) + ")",
+          body: "There are no more cards. In 2024 the figure for all American babies is " + pct(NOW.infant, 2) + ", or " + oneIn(NOW.infant) + "." + extra,
+          tag: "End of this life", src: ["imr", "imrNow"]
+        }));
+        return c;
+      }
+      c.push(card({
+        label: "Draw 4: your first year",
+        result: "You survive your first year.",
+        odds: "Odds of dying instead, for a " + raceWord + " " + child + ": " + pct(L.pDie) + " (" + oneIn(L.pDie) + ")",
+        body: "In 2024 the figure for all American babies is " + pct(NOW.infant, 2) + ", or " + oneIn(NOW.infant) + "." + extra,
+        src: ["imr", "imrNow"]
+      }));
+      if (L.poor === null) {
+        c.push(card({
+          label: "Draw 5: the home you grow up in", result: "No card can be drawn.",
+          body: "The poverty figures gathered for this tool cover white and Black Americans only. The record does not say what your odds were.",
+          tag: "No figure", src: ["pov"]
+        }));
+      } else {
+        c.push(card({
+          cls: L.poor ? "bad" : "",
+          label: "Draw 5: the home you grow up in",
+          result: L.poor ? "Your household is below the poverty line." : "Your household is above the poverty line.",
+          odds: "Odds of poverty for a " + L.race + " American: " + pct(L.pPoor),
+          body: (L.race === "Black" ? "More than half of Black Americans are poor at the end of the decade, the highest rate on record. In 2022 it was " + pct(D.povertyBlackNow) + "." :
+                 "Fewer than one in five white Americans are poor at the end of the decade. For Black Americans it is " + pct(D.poverty.Black) + ".") +
+                " These are 1959 figures, the first year anyone officially counted.",
+          src: L.race === "Black" ? ["pov", "povBlack"] : ["pov"]
+        }));
+      }
+      var pCase = D.polio.cases / D.polio.pop, pPar = D.polio.paralysed / D.polio.pop;
+      c.push(card({
+        cls: "bad",
+        label: "Event card: the summer of 1952",
+        result: "Polio closes the swimming pool.",
+        body: "No draw here, because the odds were low: about " + oneIn(pCase) + " Americans were infected in the worst year and about " + oneIn(pPar) +
+              " were paralysed (our arithmetic). But " + num(D.polio.cases) + " cases and " + num(D.polio.deaths) +
+              " deaths in one year were enough to empty beaches and cinemas. Your parents are frightened every summer until the vaccine arrives in 1955.",
+        tag: "Everyone gets this card", src: ["polio", "censusRace"]
+      }));
+      c.push(card({
+        label: "Draw 6: work",
+        result: L.works ? "As an adult, you are in the paid workforce." : "As an adult, you are not in the paid workforce.",
+        odds: "Odds of paid work for " + (boy ? "men" : "women") + " in 1950: " + pct(L.pWork),
+        body: boy ? "For men it is close to universal, and it is expected of you." :
+                    "The housewife of the adverts is real, but so is the other third: one woman in three has a job or is looking for one.",
+        src: [boy ? "lfpM" : "lfpW"]
+      }));
+      if (L.works) {
+        c.push(card({
+          cls: L.unionJob ? "good" : "",
+          label: "Draw 7: a union card",
+          result: L.unionJob ? "Your job is a union job." : "Your job is not a union job.",
+          odds: "Odds for a wage or salary worker at the 1954 peak: " + pct(D.union),
+          body: "Union membership is at the highest level it will ever reach. This figure is for all workers; the sources gathered so far do not split it by sex or race, and the real odds were not equal.",
+          src: ["union"]
+        }));
+      }
+      if (!boy) {
+        var pm = D.maternal / 100000, pmNow = NOW.maternal / 100000;
+        c.push(card({
+          cls: "bad",
+          label: "Rule card: money",
+          result: "No law protects your right to credit in your own name.",
+          body: "That arrives with the Equal Credit Opportunity Act, signed in October 1974. Until then a bank can ask for a man's signature before lending to you.",
+          tag: "Applies to every woman", src: ["credit"]
+        }));
+        c.push(card({
+          cls: "bad",
+          label: "Risk card: each time you give birth",
+          result: "About " + oneIn(pm) + " mothers do not survive it.",
+          body: "That is " + D.maternal + " deaths per 100,000 live births in 1950. In 2024 it was " + NOW.maternal + ", or about " + oneIn(pmNow) +
+                " (our arithmetic). It had been far worse only five years earlier, so you are luckier than your mother was.",
+          tag: "Applies at every birth", src: ["mmr", "mmrNow"]
+        }));
+      }
+      var le = L.race === "Other" ? D.life.All[L.sex] : D.life[L.race][L.sex];
+      var now = NOW.life[L.sex];
+      c.push(card({
+        label: "Final card: your years",
+        result: "Life expectancy at your birth: " + le.toFixed(1) + " years.",
+        odds: "For an American " + (boy ? "man" : "woman") + " born in 2024: " + now.toFixed(1) + " years. Difference: " + (now - le).toFixed(1) + " years (our arithmetic).",
+        body: (L.race === "Other" ? "There is no separate 1950 figure for you, so this is the figure for all " + (boy ? "men" : "women") + ". " : "") +
+              "In 1950 the four published figures were: white women " + D.life.White.F + ", white men " + D.life.White.M + ", Black women " + D.life.Black.F + ", Black men " + D.life.Black.M + ".",
+        src: ["le", "leNow"]
+      }));
+      c.push(card({
+        cls: "good",
+        label: "The good news card",
+        result: "Some of the dream was real.",
+        body: "The share of households owning their home rose from " + D.home.y1940 + "% in 1940 to " + D.home.y1950.toFixed(1) + "% in 1950 and " + D.home.y1960 +
+              "% in 1960, and more than a third of workers held a union card. Whether that reached you depended heavily on the first two cards you drew.",
+        tag: "Everyone gets this card", src: ["home", "union"]
+      }));
+      return c;
+    }
+  };
+
+  var ERAS = { crusades: crusades, homestead: homestead, fifties: fifties };
+
+  /* ================= A thousand lives ================= */
+  function thousand(era) {
+    var n = { dead: 0, alt: 0, postcard: 0, rest: 0 }, dots = [];
+    for (var i = 0; i < 1000; i++) {
+      var k = era.classify(era.roll(Math.random));
+      n[k === "" ? "rest" : k]++;
+      dots.push(k);
+    }
+    var order = { dead: 0, alt: 1, "": 2, postcard: 3 };
+    dots.sort(function (a, b) { return order[a] - order[b]; });
+    return '<article class="draw thousand">' +
+      '<p class="draw-label">And everyone else</p>' +
+      '<p class="draw-result">We just rolled 1,000 more births.</p>' +
+      '<div class="dots" role="img" aria-label="Grid of 1,000 simulated births coloured by outcome">' +
+      dots.map(function (k) { return '<span class="dot ' + k + '"></span>'; }).join("") + "</div>" +
+      '<ul class="legend">' + era.legend(n).map(function (row) {
+        return '<li><span class="swatch" style="background:' + row[0] + '"></span><span>' + row[1] + "</span></li>";
+      }).join("") + "</ul>" +
+      '<p class="draw-meta">A fresh simulation each time, using the same odds as your cards, so the counts move a little. ' + era.expect + "</p>" +
+      "</article>";
+  }
+
+  /* ================= Page wiring ================= */
+  var game = document.getElementById("game");
+  var heading = document.getElementById("roll");
+  var ticket = document.getElementById("ticket");
+  var nextBtn = document.getElementById("next");
+  var allBtn = document.getElementById("all");
+  var bonusBtn = document.getElementById("bonus");
+  var againBtn = document.getElementById("again");
+  var progress = document.getElementById("progress");
+  var eraButtons = document.querySelectorAll(".era");
+  var orderNote = document.getElementById("order-note");
+  var era = null, life = null, cards = [], shown = 0;
+
+  function addOnTop(html) {
+    var prev = ticket.querySelector(".latest");
+    if (prev) prev.classList.remove("latest");
+    ticket.insertAdjacentHTML("afterbegin", html);
+    if (ticket.firstElementChild && ticket.firstElementChild.classList) ticket.firstElementChild.classList.add("latest");
+  }
+  function finish() {
+    addOnTop(thousand(era));
+    nextBtn.hidden = true; allBtn.hidden = true; againBtn.hidden = false;
+    if (era.bonus && !life.ended) { bonusBtn.textContent = era.bonus.label; bonusBtn.hidden = false; }
+    progress.textContent = era.endLine;
+  }
+  function showNext(scroll) {
+    if (shown >= cards.length) return;
+    addOnTop(cards[shown]);
+    shown++;
+    nextBtn.textContent = "Draw the next card";
+    orderNote.hidden = shown < 2;
+    progress.textContent = "Card " + shown + " of " + cards.length;
+    if (shown >= cards.length) finish();
+  }
+  function newLife() {
+    life = era.roll(Math.random);
+    cards = era.cards(life);
+    shown = 0;
+    ticket.innerHTML = "";
+    nextBtn.hidden = false; allBtn.hidden = false; againBtn.hidden = true; bonusBtn.hidden = true;
+    nextBtn.textContent = "Draw my first card";
+    orderNote.hidden = true;
+    progress.textContent = "";
+  }
+
+  Array.prototype.forEach.call(eraButtons, function (b) {
+    b.addEventListener("click", function () {
+      Array.prototype.forEach.call(eraButtons, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      era = ERAS[b.getAttribute("data-era")];
+      heading.textContent = "2. Roll your birth: " + era.title;
+      game.hidden = false;
+      newLife();
+      game.scrollIntoView();
+    });
+  });
+  nextBtn.addEventListener("click", function () { showNext(true); });
+  allBtn.addEventListener("click", function () { while (shown < cards.length) showNext(false); });
+  againBtn.addEventListener("click", function () { newLife(); game.scrollIntoView(); });
+  bonusBtn.addEventListener("click", function () {
+    var html = era.bonus.run(life, Math.random);
+    addOnTop(html);
+    bonusBtn.hidden = true;
+  });
+
+  var list = document.getElementById("sources");
+  Object.keys(SRC).forEach(function (k) {
+    var li = document.createElement("li");
+    var a = document.createElement("a");
+    a.href = SRC[k].u; a.target = "_blank"; a.rel = "noopener"; a.textContent = SRC[k].t;
+    li.appendChild(a); list.appendChild(li);
+  });
+
+  /* exposed for testing only */
+  if (typeof window !== "undefined") { window.__pyga = { ERAS: ERAS, SRC: SRC }; }
+})();
+</script>
+</body>
+</html>
